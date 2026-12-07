@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Time Card Calculator with Breaks and Overtime</title>
+<meta name="description" content="Free time card calculator. Add start time, end time and breaks to get weekly work hours, overtime and gross pay. No signup, works on your phone.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Time Card Calculator","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f0fdfa;color:#134e4a;line-height:1.6}
+header{background:#0f766e;color:#fff;text-align:center;padding:28px 16px}
+header h1{margin:0;font-size:1.6rem}header p{margin:6px 0 0}
+main{max-width:760px;margin:auto;padding:16px}
+.card{background:#fff;border:1px solid #99f6e4;border-radius:12px;padding:14px;margin-bottom:16px}
+.row{display:grid;grid-template-columns:44px 1fr 1fr 70px 52px;gap:6px;align-items:center;margin-bottom:8px}
+.head{font-size:.8rem;font-weight:700}
+input{width:100%;min-width:0;padding:8px 4px;border:1px solid #5eead4;border-radius:8px;font:inherit;font-size:.9rem}
+.hrs{text-align:right;font-weight:700}
+button{background:#0f766e;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;cursor:pointer;margin-right:8px}
+.total{font-size:1.15rem;margin:4px 0}
+h2{font-size:1.2rem}
+footer{text-align:center;padding:20px;font-size:.85rem}
+@media print{button,.info{display:none}header{color:#000;background:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Time Card Calculator</h1>
+<p>Work hours, breaks, overtime and pay in seconds</p>
+</header>
+<main>
+<div class="card">
+<div class="row head"><span>Day</span><span>Start</span><span>End</span><span>Break (min)</span><span class="hrs">Hours</span></div>
+<div id="rows"></div>
+<p><label>Hourly pay rate ($)<input type="number" id="rate" min="0" step="0.01" placeholder="15.00"></label></p>
+<button type="button" onclick="window.print()">Print</button>
+<button type="button" id="clear">Clear</button>
+</div>
+<div class="card" aria-live="polite">
+<p class="total">Total hours: <b id="total">0.00</b></p>
+<p class="total">Regular: <b id="reg">0.00</b> | Overtime: <b id="ot">0.00</b></p>
+<p class="total">Gross pay: <b id="pay">$0.00</b></p>
+</div>
+<div class="info">
+<h2>How to use this time card calculator</h2>
+<p>Enter your start and end time for each day you worked. Add unpaid break time in minutes. Enter your hourly rate to see your estimated pay before taxes. Overnight shifts, such as 10 PM to 6 AM, work too.</p>
+<h2>How is overtime calculated?</h2>
+<p>This calculator counts hours over 40 in one week as overtime, paid at 1.5 times your rate. This follows the federal rule for non-exempt employees. Some states, such as California, also have daily overtime rules that are not included here.</p>
+<h2>How do I convert minutes to decimal hours?</h2>
+<p>Divide the minutes by 60. For example, 7 hours 30 minutes is 7.50 hours, and 15 minutes is 0.25 hours.</p>
+<h2>Is my data saved or shared?</h2>
+<p>No. All calculations happen in your browser.</p>
+</div>
+</main>
+<footer>Results are estimates, not payroll or legal advice.</footer>
+<script>
+const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const rows=document.getElementById("rows");
+rows.innerHTML=days.map(d=>`<div class="row day"><span>${d}</span><input type="time" class="s" aria-label="${d} start"><input type="time" class="e" aria-label="${d} end"><input type="number" class="b" min="0" placeholder="0" aria-label="${d} break minutes"><span class="hrs">0.00</span></div>`).join("");
+const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const set=(id,v)=>document.getElementById(id).textContent=v;
+function calc(){
+  let total=0;
+  document.querySelectorAll(".day").forEach(r=>{
+    const s=r.querySelector(".s").value,e=r.querySelector(".e").value;
+    let m=0;
+    if(s&&e){
+      m=(mins(e)-mins(s)+1440)%1440;
+      m=Math.max(0,m-Math.max(0,Number(r.querySelector(".b").value)));
+    }
+    r.querySelector(".hrs").textContent=(m/60).toFixed(2);
+    total+=m;
+  });
+  const h=total/60,reg=Math.min(h,40),ot=Math.max(0,h-40);
+  const rate=Math.max(0,Number(document.getElementById("rate").value));
+  set("total",h.toFixed(2));set("reg",reg.toFixed(2));set("ot",ot.toFixed(2));
+  set("pay",(reg*rate+ot*rate*1.5).toLocaleString("en-US",{style:"currency",currency:"USD"}));
+}
+document.addEventListener("input",calc);
+document.getElementById("clear").onclick=()=>{document.querySelectorAll("input").forEach(i=>i.value="");calc()};
+</script>
+</body>
+</html>
